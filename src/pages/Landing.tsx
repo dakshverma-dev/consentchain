@@ -18,6 +18,16 @@ import {
   ShieldAlert,
   Menu,
   X,
+  Database,
+  FileLock,
+  SearchX,
+  Receipt,
+  Stethoscope,
+  Banknote,
+  ShoppingCart,
+  GraduationCap,
+  Building,
+  Cpu,
 } from 'lucide-react';
 
 // ─── Marquee strip content ────────────────────────────────────────────────────
@@ -169,7 +179,8 @@ export default function Landing() {
           {/* Desktop links */}
           <div className="hidden md:flex items-center gap-8">
             {[
-              ['How it works', '#how-it-works'],
+              ['Problem', '#problem'],
+              ['Solution', '#solution'],
               ['Compliance', '#compliance'],
               ['Why Algorand', '#algorand'],
               ['FAQ', '#faq'],
@@ -203,7 +214,8 @@ export default function Landing() {
         {mobileOpen && (
           <div className="md:hidden bg-[#111118] border border-white/10 rounded-2xl mx-4 mt-2 p-6 flex flex-col gap-5">
             {[
-              ['How it works', '#how-it-works'],
+              ['Problem', '#problem'],
+              ['Solution', '#solution'],
               ['Compliance', '#compliance'],
               ['Why Algorand', '#algorand'],
               ['FAQ', '#faq'],
@@ -309,6 +321,287 @@ export default function Landing() {
         <MarqueeStrip />
         <MarqueeStrip reverse />
       </div>
+
+      {/* ══════ PROBLEM STATEMENT ══════ */}
+      <section id="problem" className="border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <p className="section-label mb-4">Problem Statement</p>
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+
+            {/* Left — sticky headline */}
+            <div className="lg:col-span-5 lg:sticky lg:top-28">
+              <h2 className="font-display text-5xl lg:text-6xl leading-[0.95] tracking-tight mb-6">
+                Consent management
+                is{' '}
+                <span className="display-italic text-red-400">fundamentally
+                broken.</span>
+              </h2>
+              <p className="text-[#8C8C87] text-base leading-relaxed mb-6">
+                India's DPDP Act 2023 is now in force. Organisations that process personal data
+                must demonstrate valid consent on demand — but almost none can.
+              </p>
+              {/* Penalty callout */}
+              <div className="border border-red-500/20 bg-red-500/5 rounded-2xl p-5">
+                <p className="font-mono-cc text-[10px] text-red-400 uppercase tracking-widest mb-2">Current reality</p>
+                <p className="font-display text-3xl text-red-400 mb-1">₹250 Cr</p>
+                <p className="text-xs text-[#8C8C87] leading-relaxed">
+                  Maximum penalty per violation under the DPDP Act. Most organisations
+                  store consent in SQL databases they could edit at any time.
+                </p>
+              </div>
+            </div>
+
+            {/* Right — 4 problem cards */}
+            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
+              {[
+                {
+                  icon: <Database className="w-5 h-5" />,
+                  color: '#f87171',
+                  title: 'Centralised & Mutable',
+                  desc: 'Consent records stored in internal databases can be silently modified, backdated, or deleted by anyone with DB access. There is no tamper-evident log.',
+                  tag: 'Data Integrity',
+                },
+                {
+                  icon: <SearchX className="w-5 h-5" />,
+                  color: '#fb923c',
+                  title: 'Impossible to Prove',
+                  desc: 'When a regulator asks "did this user consent?", organisations produce internal logs that auditors must take on faith. There is no independent verification.',
+                  tag: 'Demonstrability',
+                },
+                {
+                  icon: <FileLock className="w-5 h-5" />,
+                  color: '#facc15',
+                  title: 'Revocations Untracked',
+                  desc: "Users have no way to verify their withdrawal was actually recorded. Organisations have no proof of when — or whether — they stopped processing data.",
+                  tag: 'Right to Withdraw',
+                },
+                {
+                  icon: <Receipt className="w-5 h-5" />,
+                  color: '#a78bfa',
+                  title: 'Audits are Expensive',
+                  desc: 'Compliance audits require costly manual review of internal logs that auditors must simply trust. A single audit can cost more than an entire year of consent infrastructure.',
+                  tag: 'Audit Cost',
+                },
+              ].map((p) => (
+                <div
+                  key={p.title}
+                  style={{ borderColor: `${p.color}22` } as React.CSSProperties}
+                  className="bg-[#0C0C18] border rounded-2xl p-7 hover-lift group"
+                >
+                  <div
+                    style={{ color: p.color, background: `${p.color}12`, borderColor: `${p.color}25` } as React.CSSProperties}
+                    className="w-10 h-10 rounded-xl border flex items-center justify-center mb-4 group-hover:scale-110 transition-transform"
+                  >
+                    {p.icon}
+                  </div>
+                  <div
+                    style={{ color: p.color } as React.CSSProperties}
+                    className="font-mono-cc text-[9px] uppercase tracking-widest mb-2"
+                  >
+                    {p.tag}
+                  </div>
+                  <h3 className="font-display text-xl mb-2">{p.title}</h3>
+                  <p className="text-xs text-[#8C8C87] leading-relaxed">{p.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════ OUR SOLUTION ══════ */}
+      <section id="solution" className="bg-[#0C0C18] border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <p className="section-label mb-4">Our Solution</p>
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+
+            {/* Left — 4 solution points */}
+            <div className="lg:col-span-7 space-y-4">
+              {[
+                {
+                  n: '01',
+                  title: 'Blockchain replaces the database',
+                  problem: 'Centralised & Mutable',
+                  solution: 'Every consent event is written as an Algorand transaction. The blockchain is append-only and cryptographically sealed — no administrator can alter or delete a record once it\'s confirmed.',
+                  color: '#eca8d6',
+                },
+                {
+                  n: '02',
+                  title: 'Public verifiability by default',
+                  problem: 'Impossible to Prove',
+                  solution: 'Each transaction carries a full readable note field on the public Algorand ledger. Any regulator, auditor, or data principal can verify the exact consent terms and timestamp — no login, no vendor trust required.',
+                  color: '#4ade80',
+                },
+                {
+                  n: '03',
+                  title: 'On-chain revocation trail',
+                  problem: 'Revocations Untracked',
+                  solution: 'Withdrawing consent creates a CONSENT_REVOKED transaction that references the original by Transaction ID. The full history — grant and revocation — lives permanently on-chain. Data principals receive the txId as proof.',
+                  color: '#60a5fa',
+                },
+                {
+                  n: '04',
+                  title: 'Instant, zero-cost audit',
+                  problem: 'Audits are Expensive',
+                  solution: 'Because records are public and structured (ACTION | Name | Org | Purpose | Timestamp), automated compliance pipelines can pull and verify consent history for any user in milliseconds — at the cost of a single API call.',
+                  color: '#fb923c',
+                },
+              ].map((s) => (
+                <div
+                  key={s.n}
+                  className="card-ink bg-[#09090F] rounded-2xl p-7 flex gap-6 hover-lift group"
+                >
+                  <div className="flex-shrink-0 pt-0.5">
+                    <span
+                      style={{ color: s.color } as React.CSSProperties}
+                      className="font-mono-cc text-xs font-semibold"
+                    >
+                      {s.n}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-3">
+                      <h3 className="font-display text-xl">{s.title}</h3>
+                      <span
+                        style={{ color: s.color, borderColor: `${s.color}30` } as React.CSSProperties}
+                        className="font-mono-cc text-[9px] uppercase tracking-widest border rounded-full px-2 py-0.5"
+                      >
+                        fixes: {s.problem}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#8C8C87] leading-relaxed">{s.solution}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Right — sticky summary */}
+            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+              <h2 className="font-display text-5xl lg:text-6xl leading-[0.95] tracking-tight">
+                ConsentChain
+                fixes this —{' '}
+                <span className="display-italic text-accent">end to end.</span>
+              </h2>
+              <p className="text-[#8C8C87] text-base leading-relaxed">
+                We replace every mutable, unverifiable, trust-based consent record with
+                an immutable, publicly verifiable, cryptographically signed Algorand transaction.
+              </p>
+
+              {/* Architecture note */}
+              <div className="card-ink bg-[#09090F] rounded-2xl p-6 space-y-4">
+                <p className="section-label">Technical Architecture</p>
+                <div className="space-y-3">
+                  {[
+                    ['Consent Note Format', 'CONSENT_GIVEN | Name | Org | Purpose | ISO-8601'],
+                    ['Revocation Format', 'CONSENT_REVOKED | REF:<txId> | ISO-8601'],
+                    ['Transaction Type', 'Zero-value Algorand payment (0 ALGO)'],
+                    ['Signing', 'ED25519 private key, Algorand protocol'],
+                    ['Finality', '~4 seconds, no reorg possible'],
+                    ['Verification', 'Pera Explorer — no API key required'],
+                  ].map(([label, val]) => (
+                    <div key={label} className="flex flex-col gap-0.5">
+                      <p className="font-mono-cc text-[9px] text-[#8C8C87] uppercase tracking-widest">{label}</p>
+                      <p className="font-mono-cc text-xs text-[#eca8d6]">{val}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Link to="/app" className="btn-primary-sm inline-flex">
+                See it live <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════ USE CASES ══════ */}
+      <section className="border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <p className="section-label mb-4">Use Cases</p>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
+            <h2 className="font-display text-5xl lg:text-6xl leading-[0.95] tracking-tight">
+              Any industry that
+              <br />
+              <span className="display-italic text-accent">touches personal data.</span>
+            </h2>
+            <p className="text-[#8C8C87] text-base leading-relaxed max-w-xs lg:text-right">
+              The DPDP Act applies to every data fiduciary operating in India —
+              across every sector.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              {
+                icon: <Stethoscope className="w-5 h-5" />,
+                industry: 'Healthcare',
+                title: 'Patient data consent',
+                desc: 'Hospitals and health-tech platforms must log consent before accessing or sharing patient records, diagnostic data, or treatment history under DPDP §6.',
+                examples: ['EMR platforms', 'Telemedicine apps', 'Insurance portals'],
+              },
+              {
+                icon: <Banknote className="w-5 h-5" />,
+                industry: 'Fintech & Banking',
+                title: 'KYC & credit data',
+                desc: "KYC processes, credit bureau queries, and account aggregation all require demonstrable consent. Regulators increasingly require audit trails for data principal's rights.",
+                examples: ['Neo-banks', 'Lending platforms', 'Account aggregators'],
+              },
+              {
+                icon: <ShoppingCart className="w-5 h-5" />,
+                industry: 'E-commerce',
+                title: 'Marketing preferences',
+                desc: 'Consent for targeted advertising, personalisation, and behavioural analytics must be obtained, documented, and revocable at any time per §13.',
+                examples: ['Retail platforms', 'Loyalty programmes', 'Ad-tech'],
+              },
+              {
+                icon: <GraduationCap className="w-5 h-5" />,
+                industry: 'EdTech',
+                title: 'Parental & minor consent',
+                desc: "EdTech platforms collecting data on children require verifiable parental consent. Blockchain timestamping provides irrefutable proof of when consent was obtained.",
+                examples: ['K-12 platforms', 'Tutoring apps', 'Skill platforms'],
+              },
+              {
+                icon: <Building className="w-5 h-5" />,
+                industry: 'Government & Public',
+                title: 'Citizen data processing',
+                desc: 'Government digital services collecting Aadhaar-linked or demographic data need transparent consent mechanisms that citizens can independently audit.',
+                examples: ['DigiLocker', 'ONDC', 'e-governance portals'],
+              },
+              {
+                icon: <Cpu className="w-5 h-5" />,
+                industry: 'SaaS & Enterprise',
+                title: 'Workforce & analytics',
+                desc: 'B2B SaaS platforms processing employee or customer analytics data must maintain consent records for their enterprise clients to remain DPDP-compliant downstream.',
+                examples: ['HR platforms', 'CRMs', 'Data pipelines'],
+              },
+            ].map((uc) => (
+              <div
+                key={uc.industry}
+                className="card-ink bg-[#0C0C18] rounded-2xl p-7 hover-lift group flex flex-col"
+              >
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="w-10 h-10 bg-[#eca8d6]/8 border border-[#eca8d6]/20 rounded-xl flex items-center justify-center text-[#eca8d6] group-hover:bg-[#eca8d6]/15 transition-all">
+                    {uc.icon}
+                  </div>
+                  <div>
+                    <p className="font-mono-cc text-[9px] text-[#8C8C87] uppercase tracking-widest">{uc.industry}</p>
+                    <p className="font-semibold text-sm">{uc.title}</p>
+                  </div>
+                </div>
+                <p className="text-xs text-[#8C8C87] leading-relaxed flex-1 mb-5">{uc.desc}</p>
+                <div className="flex flex-wrap gap-1.5 border-t border-white/8 pt-4">
+                  {uc.examples.map((ex) => (
+                    <span key={ex} className="font-mono-cc text-[9px] text-[#8C8C87] border border-white/10 rounded-full px-2 py-0.5">
+                      {ex}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ══════ HOW IT WORKS ══════ */}
       <section id="how-it-works" className="bg-[#0C0C18] border-b border-white/10 py-28 lg:py-36">
