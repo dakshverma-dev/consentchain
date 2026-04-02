@@ -1,60 +1,71 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ShieldCheck,
   ArrowRight,
+  ArrowUpRight,
   ChevronDown,
-  ExternalLink,
+  ShieldCheck,
   CheckCircle2,
-  Lock,
-  FileText,
-  Zap,
-  Globe,
   RotateCcw,
   Eye,
   Scale,
-  Clock,
+  Zap,
+  Lock,
+  Globe,
   Coins,
-  ShieldAlert,
+  FileText,
   BadgeCheck,
+  ShieldAlert,
+  Menu,
+  X,
 } from 'lucide-react';
 
-// ─── Utility ──────────────────────────────────────────────────────────────────
+// ─── Marquee strip content ────────────────────────────────────────────────────
+const MARQUEE_ITEMS = [
+  'DPDP ACT 2023',
+  'ALGORAND TESTNET',
+  '§6 VALID CONSENT',
+  '§8(7) DEMONSTRABILITY',
+  '§13 RIGHT TO WITHDRAW',
+  'IMMUTABLE AUDIT TRAIL',
+  '4-SECOND FINALITY',
+  'ZERO CHAIN REORG',
+  'LEGALLY DEFENSIBLE',
+  'ON-CHAIN CONSENT',
+];
 
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(' ');
-}
+// ─── Hero cycling words ────────────────────────────────────────────────────────
+const HERO_WORDS = ['Provable.', 'Immutable.', 'Compliant.', 'Verifiable.'];
 
-// ─── FAQ Data ─────────────────────────────────────────────────────────────────
-
-const FAQ_ITEMS = [
+// ─── FAQ data ─────────────────────────────────────────────────────────────────
+const FAQS = [
   {
-    q: 'What is the DPDP Act and why does it matter?',
-    a: 'The Digital Personal Data Protection Act 2023 (India) mandates that organisations must obtain free, specific, informed, and unconditional consent before collecting or processing personal data. Non-compliance can result in penalties up to ₹250 crore. ConsentChain provides a cryptographically provable audit trail satisfying §6, §8(7), and §13.',
+    q: 'What is the DPDP Act and why does it matter for organisations?',
+    a: 'The Digital Personal Data Protection Act 2023 (India) requires organisations to obtain free, specific, informed, and unconditional consent before collecting personal data. Non-compliance can result in penalties up to ₹250 crore. ConsentChain provides a cryptographically provable audit trail satisfying §6, §8(7), and §13.',
   },
   {
-    q: 'How does ConsentChain store consent on-chain?',
-    a: 'Each consent action is recorded as a zero-value Algorand payment transaction. The transaction note field contains a structured record: action type, data principal name, requesting organisation, purpose, and ISO-8601 timestamp. The Algorand blockchain\'s immutability ensures no retroactive modification is possible.',
+    q: 'How exactly is consent stored on the Algorand blockchain?',
+    a: "Each consent is a zero-value Algorand payment transaction. The transaction's note field contains a structured record: action type, data principal name, requesting organisation, purpose, and ISO-8601 timestamp. Algorand's immutability ensures no retroactive modification is possible.",
   },
   {
-    q: 'What happens when a user revokes consent?',
-    a: 'Revocation creates a new transaction whose note references the original consent transaction ID (REF:<txId>). This satisfies DPDP Act §13 — the right to withdraw consent — while preserving the complete audit trail. Neither record is ever deleted.',
+    q: 'What happens when consent is revoked?',
+    a: 'Revocation creates a new on-chain transaction whose note references the original consent transaction ID (REF:<txId>). This satisfies DPDP Act §13 — right to withdraw — while preserving the complete immutable audit trail. Neither record is ever deleted.',
   },
   {
-    q: 'Why Algorand and not Ethereum or Solana?',
-    a: 'Algorand offers 4-second finality, sub-cent transaction fees (≈ ₹0.08 per record), carbon-neutral proof-of-stake, and no risk of chain reorganisation. For a compliance use-case where legal defensibility matters, Algorand\'s deterministic finality is critical.',
+    q: 'Why Algorand over Ethereum or Solana?',
+    a: "Algorand offers ~4-second finality with no risk of chain reorganisation, sub-cent transaction fees (≈ ₹0.08/record), and carbon-neutral proof-of-stake. For a legal compliance use-case where timestamping defensibility matters, Algorand's deterministic finality is critical.",
   },
   {
-    q: 'Can I verify a consent record independently?',
-    a: 'Yes. Every transaction ID can be verified on the Algorand Testnet Explorer (testnet.explorer.perawallet.app). Since the note field is publicly readable, any auditor can confirm the exact consent terms and timestamp without relying on ConsentChain\'s infrastructure.',
+    q: 'Can an auditor verify a consent record independently?',
+    a: "Yes. Every transaction ID can be verified on the Algorand Testnet Explorer without relying on ConsentChain's infrastructure. The note field is publicly readable — any auditor can confirm exact consent terms and timestamp directly on-chain.",
   },
   {
     q: 'Is this production-ready?',
-    a: 'The current build is a hackathon prototype running on Algorand Testnet. A production version would integrate a wallet connector (Pera / WalletConnect) instead of a hardcoded mnemonic, add end-to-end encryption for PII in the note field, and include formal legal review against the DPDP rules when notified.',
+    a: 'The current build is a hackathon prototype on Algorand Testnet. A production version would use a wallet connector (Pera / WalletConnect) instead of a hardcoded mnemonic, add E2E encryption for PII in the note field, and undergo formal legal review against notified DPDP rules.',
   },
 ];
 
-// ─── Components ───────────────────────────────────────────────────────────────
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
 function FAQItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
@@ -62,21 +73,36 @@ function FAQItem({ q, a }: { q: string; a: string }) {
     <div className="border-b border-white/10">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between py-5 text-left gap-4 group"
+        className="w-full flex items-center justify-between py-6 text-left gap-6 group"
       >
-        <span className="text-sm font-semibold text-white group-hover:text-blue-400 transition-colors">
+        <span className="text-base font-medium text-[#F0F0EB] group-hover:text-white transition-colors leading-snug">
           {q}
         </span>
         <ChevronDown
-          className={cn(
-            'w-5 h-5 text-gray-400 flex-shrink-0 transition-transform duration-200',
-            open && 'rotate-180',
-          )}
+          className={`w-5 h-5 text-[#8C8C87] flex-shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
         />
       </button>
       {open && (
-        <p className="pb-5 text-sm text-gray-400 leading-relaxed">{a}</p>
+        <p className="pb-6 text-sm text-[#8C8C87] leading-relaxed max-w-2xl">{a}</p>
       )}
+    </div>
+  );
+}
+
+function MarqueeStrip({ reverse = false }: { reverse?: boolean }) {
+  const items = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS];
+  return (
+    <div className="overflow-hidden flex">
+      <div className={`flex flex-shrink-0 whitespace-nowrap gap-10 ${reverse ? 'animate-marquee' : 'animate-marquee-slow'}`}>
+        {items.map((item, i) => (
+          <span key={i} className="flex items-center gap-10">
+            <span className="font-mono-cc text-xs font-medium tracking-[0.18em] text-[#8C8C87]">
+              {item}
+            </span>
+            <span className="text-accent text-xs">✦</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -84,73 +110,167 @@ function FAQItem({ q, a }: { q: string; a: string }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function Landing() {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [wordIndex, setWordIndex] = useState(0);
+  const [wordVisible, setWordVisible] = useState(true);
+  const wordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Nav scroll effect
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Cycling hero word
+  useEffect(() => {
+    const cycle = () => {
+      setWordVisible(false);
+      wordTimerRef.current = setTimeout(() => {
+        setWordIndex((i) => (i + 1) % HERO_WORDS.length);
+        setWordVisible(true);
+      }, 350);
+    };
+    const id = setInterval(cycle, 2800);
+    return () => {
+      clearInterval(id);
+      if (wordTimerRef.current) clearTimeout(wordTimerRef.current);
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#060E1E] text-white font-sans selection:bg-blue-500/30">
+    <div className="min-h-screen bg-[#09090F] text-[#F0F0EB] overflow-x-hidden">
 
-      {/* ══════════════════════════════════════════
-          NAV
-      ══════════════════════════════════════════ */}
-      <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#060E1E]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow shadow-blue-600/40">
-              <ShieldCheck className="w-5 h-5 text-white" />
+      {/* ══════ NAV ══════ */}
+      <nav
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+          scrolled
+            ? 'py-3 px-4'
+            : 'py-5'
+        }`}
+      >
+        <div
+          className={`max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between transition-all duration-500 ${
+            scrolled
+              ? 'bg-[#09090F]/85 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl'
+              : ''
+          }`}
+        >
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div className="w-7 h-7 bg-[#F0F0EB] rounded-lg flex items-center justify-center group-hover:bg-white transition-colors">
+              <ShieldCheck className="w-4 h-4 text-[#09090F]" />
             </div>
-            <span className="font-bold text-lg tracking-tight">ConsentChain</span>
-          </div>
-
-          <div className="hidden md:flex items-center gap-8 text-sm text-gray-400">
-            <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
-            <a href="#compliance" className="hover:text-white transition-colors">DPDP Compliance</a>
-            <a href="#why-algorand" className="hover:text-white transition-colors">Why Algorand</a>
-            <a href="#faq" className="hover:text-white transition-colors">FAQ</a>
-          </div>
-
-          <Link
-            to="/app"
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-5 py-2.5 rounded-lg transition-all shadow shadow-blue-600/30"
-          >
-            Launch App
-            <ArrowRight className="w-4 h-4" />
+            <span className="font-display text-base tracking-tight">ConsentChain</span>
+            <sup className="text-[9px] text-[#8C8C87] mt-1 font-mono-cc">™</sup>
           </Link>
+
+          {/* Desktop links */}
+          <div className="hidden md:flex items-center gap-8">
+            {[
+              ['How it works', '#how-it-works'],
+              ['Compliance', '#compliance'],
+              ['Why Algorand', '#algorand'],
+              ['FAQ', '#faq'],
+            ].map(([label, href]) => (
+              <a
+                key={label}
+                href={href}
+                className="text-sm text-[#8C8C87] hover:text-[#F0F0EB] transition-colors"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+
+          {/* CTA */}
+          <div className="flex items-center gap-3">
+            <Link to="/app" className="btn-primary-sm">
+              Launch App
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+            <button
+              onClick={() => setMobileOpen((v) => !v)}
+              className="md:hidden p-2 text-[#8C8C87] hover:text-[#F0F0EB] transition-colors"
+            >
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile menu */}
+        {mobileOpen && (
+          <div className="md:hidden bg-[#111118] border border-white/10 rounded-2xl mx-4 mt-2 p-6 flex flex-col gap-5">
+            {[
+              ['How it works', '#how-it-works'],
+              ['Compliance', '#compliance'],
+              ['Why Algorand', '#algorand'],
+              ['FAQ', '#faq'],
+            ].map(([label, href]) => (
+              <a
+                key={label}
+                href={href}
+                onClick={() => setMobileOpen(false)}
+                className="text-sm text-[#8C8C87] hover:text-[#F0F0EB] transition-colors"
+              >
+                {label}
+              </a>
+            ))}
+            <Link
+              to="/app"
+              onClick={() => setMobileOpen(false)}
+              className="btn-primary-sm w-fit"
+            >
+              Launch App <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
       </nav>
 
-      {/* ══════════════════════════════════════════
-          HERO
-      ══════════════════════════════════════════ */}
-      <section className="relative overflow-hidden border-b border-white/5">
-        {/* Background glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-20 left-1/4 w-[300px] h-[300px] bg-purple-600/5 rounded-full blur-3xl pointer-events-none" />
+      {/* ══════ HERO ══════ */}
+      <section className="relative min-h-screen flex flex-col justify-center pt-28 pb-20 grid-texture overflow-hidden">
+        {/* Ambient glows */}
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] rounded-full bg-[#eca8d6]/5 blur-[120px] animate-glow-pulse pointer-events-none" />
+        <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] rounded-full bg-blue-600/5 blur-[100px] pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-6 pt-24 pb-28 relative">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 rounded-full px-4 py-1.5 text-xs font-semibold text-blue-400 mb-8">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-              AlgoBharat Hack Series 3.0 — Built on Algorand Testnet
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12 relative z-10">
+          <div className="max-w-4xl">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2.5 border border-white/12 rounded-full px-4 py-2 mb-10 animate-fade-up">
+              <span className="animate-pulse-dot w-1.5 h-1.5 rounded-full bg-[#eca8d6]" />
+              <span className="section-label text-[#eca8d6]">AlgoBharat Hack Series 3.0 · Algorand Testnet</span>
             </div>
 
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight mb-6">
+            {/* Main headline */}
+            <h1 className="font-display text-[clamp(52px,8vw,112px)] leading-[0.92] tracking-tight mb-0 animate-fade-up delay-100">
               New to consent
               <br />
-              <span className="text-blue-400">compliance?</span>
-              <br />
-              Start here.
+              compliance?
             </h1>
+            {/* Cycling italic word */}
+            <div className="h-[clamp(60px,9vw,120px)] flex items-center overflow-hidden mb-8">
+              <span
+                key={wordIndex}
+                className={`font-display-italic text-[clamp(52px,8vw,112px)] leading-[0.92] text-accent ${
+                  wordVisible ? 'animate-word-in' : 'animate-word-out'
+                }`}
+              >
+                {HERO_WORDS[wordIndex]}
+              </span>
+            </div>
 
-            <p className="text-lg text-gray-400 leading-relaxed max-w-xl mb-10">
-              ConsentChain logs every consent grant and revocation as an immutable
-              Algorand transaction — giving data fiduciaries a cryptographically
-              provable audit trail that satisfies the{' '}
-              <span className="text-white font-semibold">DPDP Act 2023</span>.
+            {/* Sub-copy */}
+            <p className="text-lg text-[#8C8C87] leading-relaxed max-w-xl mb-10 animate-fade-up delay-200">
+              ConsentChain logs every consent grant and revocation as an immutable Algorand
+              transaction — giving data fiduciaries a cryptographically provable audit trail
+              that satisfies the{' '}
+              <span className="text-[#F0F0EB] font-medium">DPDP Act 2023</span>.
             </p>
 
-            <div className="flex flex-wrap gap-4">
-              <Link
-                to="/app"
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold px-7 py-4 rounded-xl transition-all shadow-lg shadow-blue-600/30 text-sm"
-              >
+            {/* CTAs */}
+            <div className="flex flex-wrap gap-4 animate-fade-up delay-300">
+              <Link to="/app" className="btn-primary">
                 Launch App
                 <ArrowRight className="w-4 h-4" />
               </Link>
@@ -158,296 +278,273 @@ export default function Landing() {
                 href="https://testnet.explorer.perawallet.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold px-7 py-4 rounded-xl transition-all text-sm"
+                className="btn-outline"
               >
                 Pera Explorer
-                <ExternalLink className="w-4 h-4 text-gray-400" />
+                <ArrowUpRight className="w-4 h-4 opacity-60" />
               </a>
             </div>
           </div>
 
           {/* Stats row */}
-          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5 rounded-2xl overflow-hidden border border-white/5">
+          <div className="mt-20 grid grid-cols-2 md:grid-cols-4 border-t border-white/10 animate-fade-up delay-400">
             {[
-              { label: 'Transaction Finality', value: '~4 sec', icon: <Zap className="w-4 h-4" /> },
-              { label: 'Cost per Record', value: '< ₹0.10', icon: <Coins className="w-4 h-4" /> },
-              { label: 'Tamper-Proof', value: '100%', icon: <Lock className="w-4 h-4" /> },
-              { label: 'DPDP Sections', value: '§6 §8(7) §13', icon: <Scale className="w-4 h-4" /> },
+              { val: '~4s',      label: 'Transaction Finality',  sub: 'Deterministic, no reorg' },
+              { val: '₹0.08',    label: 'Cost Per Record',       sub: 'Per consent transaction' },
+              { val: '100%',     label: 'Tamper-Proof',          sub: 'Cryptographic guarantee' },
+              { val: '3',        label: 'DPDP Sections',         sub: '§6  §8(7)  §13' },
             ].map((s) => (
-              <div key={s.label} className="bg-[#060E1E] px-8 py-6 flex flex-col gap-1">
-                <div className="flex items-center gap-2 text-blue-400 text-xs font-semibold mb-1">
-                  {s.icon}
-                  {s.label}
-                </div>
-                <p className="text-2xl font-black text-white">{s.value}</p>
+              <div key={s.label} className="border-r border-b border-white/10 last:border-r-0 px-6 py-8 md:border-b-0">
+                <p className="font-display text-5xl lg:text-6xl tracking-tight mb-1">{s.val}</p>
+                <p className="text-sm font-semibold text-[#F0F0EB] mb-1">{s.label}</p>
+                <p className="font-mono-cc text-xs text-[#8C8C87]">{s.sub}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          HOW IT WORKS
-      ══════════════════════════════════════════ */}
-      <section id="how-it-works" className="border-b border-white/5 py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">Getting started</p>
-          <h2 className="text-4xl md:text-5xl font-black mb-4">How ConsentChain works.</h2>
-          <p className="text-gray-400 text-base max-w-xl mb-16">
-            Three steps from form submission to an immutable on-chain consent record.
-          </p>
+      {/* ══════ MARQUEE ══════ */}
+      <div className="border-y border-white/10 py-4 bg-[#0C0C18] overflow-hidden flex flex-col gap-3">
+        <MarqueeStrip />
+        <MarqueeStrip reverse />
+      </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                step: '01',
-                icon: <FileText className="w-6 h-6 text-blue-400" />,
-                title: 'Fill the consent form',
-                desc: 'Enter the data principal\'s name, the requesting organisation, and the specific purpose of data use (e.g. KYC, Healthcare, Marketing). Each field maps directly to DPDP Act §6 validity requirements.',
-                tag: 'Form Input',
-              },
-              {
-                step: '02',
-                icon: <ShieldCheck className="w-6 h-6 text-blue-400" />,
-                title: 'Sign & broadcast on Algorand',
-                desc: 'A zero-value Algorand payment transaction is constructed with a structured note field containing all consent details. It is signed with the account private key and submitted to Algorand Testnet.',
-                tag: 'Blockchain',
-              },
-              {
-                step: '03',
-                icon: <BadgeCheck className="w-6 h-6 text-blue-400" />,
-                title: 'Immutable audit record',
-                desc: 'Within ~4 seconds the transaction reaches finality. The full Transaction ID appears in the app for copying and direct verification on the Pera Explorer — no ConsentChain infrastructure required.',
-                tag: 'Verified',
-              },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="bg-white/3 border border-white/10 rounded-2xl p-8 hover:border-blue-500/30 hover:bg-white/5 transition-all group"
-              >
-                <div className="flex items-start justify-between mb-6">
-                  <div className="w-12 h-12 bg-blue-600/10 rounded-xl flex items-center justify-center border border-blue-500/20 group-hover:bg-blue-600/20 transition-all">
-                    {item.icon}
+      {/* ══════ HOW IT WORKS ══════ */}
+      <section id="how-it-works" className="bg-[#0C0C18] border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+            {/* Left — sticky header */}
+            <div className="lg:col-span-4 lg:sticky lg:top-28">
+              <p className="section-label mb-4">Getting started</p>
+              <h2 className="font-display text-5xl lg:text-6xl leading-[1.0] tracking-tight mb-6">
+                How it<br />
+                <span className="display-italic text-accent">works.</span>
+              </h2>
+              <p className="text-[#8C8C87] text-base leading-relaxed mb-8 max-w-xs">
+                Three steps from form submission to an immutable on-chain consent record.
+              </p>
+              <Link to="/app" className="btn-primary-sm">
+                Try it now <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {/* Right — steps */}
+            <div className="lg:col-span-8 flex flex-col gap-4">
+              {[
+                {
+                  n: '01',
+                  icon: <FileText className="w-5 h-5" />,
+                  title: 'Fill the consent form',
+                  desc: "Enter the data principal's name, the requesting organisation, and the specific purpose of data use. Each field maps directly to DPDP Act §6 validity requirements — free, specific, informed, and unconditional.",
+                  tag: 'Form Input',
+                },
+                {
+                  n: '02',
+                  icon: <ShieldCheck className="w-5 h-5" />,
+                  title: 'Sign & broadcast on Algorand',
+                  desc: 'A zero-value Algorand payment transaction is constructed with a structured note field containing all consent details. It is signed with the account key and submitted to Algorand Testnet, reaching finality in ~4 seconds.',
+                  tag: 'Blockchain',
+                },
+                {
+                  n: '03',
+                  icon: <BadgeCheck className="w-5 h-5" />,
+                  title: 'Immutable audit record confirmed',
+                  desc: 'The full Transaction ID appears in the app — copy it or open directly in Pera Explorer. The record is now permanently on-chain. Revocation creates a separate transaction referencing the original, satisfying §13.',
+                  tag: 'Verified',
+                },
+              ].map((step) => (
+                <div
+                  key={step.n}
+                  className="card-ink bg-[#09090F] rounded-2xl p-8 hover-lift flex flex-col sm:flex-row gap-6 group"
+                >
+                  <div className="flex-shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-[#F0F0EB]/5 border border-white/10 flex items-center justify-center text-[#eca8d6] group-hover:bg-[#eca8d6]/10 transition-all">
+                      {step.icon}
+                    </div>
                   </div>
-                  <span className="text-4xl font-black text-white/5 group-hover:text-white/10 transition-all">
-                    {item.step}
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="font-mono-cc text-xs text-[#8C8C87]">{step.n}</span>
+                      <span className="text-[10px] font-mono-cc uppercase tracking-widest text-[#8C8C87] border border-white/10 rounded-full px-2.5 py-0.5">
+                        {step.tag}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-2xl mb-2">{step.title}</h3>
+                    <p className="text-sm text-[#8C8C87] leading-relaxed">{step.desc}</p>
+                  </div>
+                  <div className="flex-shrink-0 self-start">
+                    <span className="font-display text-6xl text-white/5 group-hover:text-white/8 transition-all">{step.n}</span>
+                  </div>
                 </div>
-                <div className="inline-block bg-white/5 border border-white/10 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-4">
-                  {item.tag}
-                </div>
-                <h3 className="text-lg font-bold mb-3">{item.title}</h3>
-                <p className="text-sm text-gray-400 leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          DPDP COMPLIANCE
-      ══════════════════════════════════════════ */}
-      <section id="compliance" className="border-b border-white/5 py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">Legal foundation</p>
-          <h2 className="text-4xl md:text-5xl font-black mb-4">DPDP Act compliance,<br />by design.</h2>
-          <p className="text-gray-400 text-base max-w-xl mb-16">
-            Every architectural decision in ConsentChain maps to a specific provision
-            of the Digital Personal Data Protection Act 2023.
-          </p>
+      {/* ══════ DPDP COMPLIANCE ══════ */}
+      <section id="compliance" className="border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <p className="section-label mb-4">Legal foundation</p>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16">
+            <h2 className="font-display text-5xl lg:text-7xl leading-[0.95] tracking-tight max-w-xl">
+              DPDP Act compliance,<br />
+              <span className="display-italic text-accent">by design.</span>
+            </h2>
+            <p className="text-[#8C8C87] text-base leading-relaxed max-w-xs lg:text-right">
+              Every architectural decision maps to a specific provision of the
+              Digital Personal Data Protection Act 2023.
+            </p>
+          </div>
 
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
+          {/* 3 compliance cards */}
+          <div className="grid md:grid-cols-3 gap-4 mb-8">
             {[
               {
                 section: '§ 6',
                 title: 'Valid Consent',
-                icon: <CheckCircle2 className="w-5 h-5 text-green-400" />,
-                color: 'green',
-                points: [
-                  'Free — no coercion, zero-cost record',
-                  'Specific — purpose is explicitly stored',
-                  'Informed — organisation name on-chain',
-                  'Unconditional — standalone transaction',
-                ],
+                color: '#4ade80',
+                bg: 'rgba(74,222,128,0.05)',
+                border: 'rgba(74,222,128,0.20)',
+                icon: <CheckCircle2 className="w-5 h-5" />,
+                points: ['Free — zero cost, no coercion', 'Specific — purpose stored on-chain', 'Informed — org name in record', 'Unconditional — standalone tx'],
                 desc: 'Each transaction note stores name, organisation, purpose, and timestamp — satisfying all four validity conditions.',
               },
               {
                 section: '§ 8(7)',
                 title: 'Demonstrability',
-                icon: <Eye className="w-5 h-5 text-blue-400" />,
-                color: 'blue',
-                points: [
-                  'Cryptographic proof of consent',
-                  'Publicly verifiable on-chain',
-                  'No dependency on vendor records',
-                  'Timestamp from Algorand consensus',
-                ],
-                desc: 'Data fiduciaries can prove consent was obtained by pointing auditors to a public blockchain transaction — no need to trust internal logs.',
+                color: '#60a5fa',
+                bg: 'rgba(96,165,250,0.05)',
+                border: 'rgba(96,165,250,0.20)',
+                icon: <Eye className="w-5 h-5" />,
+                points: ['Cryptographic proof of consent', 'Publicly verifiable on-chain', 'No dependency on vendor DB', 'Algorand consensus timestamp'],
+                desc: 'Data fiduciaries can prove consent was obtained by pointing auditors to a public blockchain transaction.',
               },
               {
                 section: '§ 13',
                 title: 'Right to Withdraw',
-                icon: <RotateCcw className="w-5 h-5 text-purple-400" />,
-                color: 'purple',
-                points: [
-                  'One-click revocation flow',
-                  'Revocation stored on-chain',
-                  'References original consent txId',
-                  'Original record is never deleted',
-                ],
-                desc: 'Revocation creates a CONSENT_REVOKED transaction that references the original, preserving the complete immutable audit trail.',
+                color: '#eca8d6',
+                bg: 'rgba(236,168,214,0.05)',
+                border: 'rgba(236,168,214,0.20)',
+                icon: <RotateCcw className="w-5 h-5" />,
+                points: ['One-click revocation flow', 'Revocation stored on-chain', 'References original consent txId', 'Original record preserved'],
+                desc: 'Revocation creates a CONSENT_REVOKED transaction that references the original, completing the immutable audit trail.',
               },
-            ].map((item) => (
+            ].map((c) => (
               <div
-                key={item.section}
-                className={cn(
-                  'border rounded-2xl p-8 hover:scale-[1.01] transition-all',
-                  item.color === 'green' && 'bg-green-500/5 border-green-500/20 hover:border-green-500/40',
-                  item.color === 'blue' && 'bg-blue-500/5 border-blue-500/20 hover:border-blue-500/40',
-                  item.color === 'purple' && 'bg-purple-500/5 border-purple-500/20 hover:border-purple-500/40',
-                )}
+                key={c.section}
+                style={{ background: c.bg, borderColor: c.border } as React.CSSProperties}
+                className="border rounded-2xl p-8 hover-lift"
               >
                 <div className="flex items-center gap-3 mb-6">
-                  <div className={cn(
-                    'w-10 h-10 rounded-xl flex items-center justify-center',
-                    item.color === 'green' && 'bg-green-500/10',
-                    item.color === 'blue' && 'bg-blue-500/10',
-                    item.color === 'purple' && 'bg-purple-500/10',
-                  )}>
-                    {item.icon}
+                  <div
+                    style={{ color: c.color, background: `${c.color}18`, borderColor: `${c.color}30` } as React.CSSProperties}
+                    className="w-10 h-10 rounded-xl border flex items-center justify-center"
+                  >
+                    {c.icon}
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">{item.section}</p>
-                    <p className="font-bold">{item.title}</p>
+                    <p className="font-mono-cc text-xs text-[#8C8C87]">{c.section}</p>
+                    <p className="font-semibold text-sm">{c.title}</p>
                   </div>
                 </div>
-                <ul className="space-y-2 mb-5">
-                  {item.points.map((pt) => (
-                    <li key={pt} className="flex items-start gap-2 text-sm text-gray-300">
-                      <span className={cn(
-                        'w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0',
-                        item.color === 'green' && 'bg-green-400',
-                        item.color === 'blue' && 'bg-blue-400',
-                        item.color === 'purple' && 'bg-purple-400',
-                      )} />
+                <ul className="space-y-2.5 mb-6">
+                  {c.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-2 text-sm text-[#C0C0BC]">
+                      <span
+                        style={{ background: c.color } as React.CSSProperties}
+                        className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0"
+                      />
                       {pt}
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-gray-500 leading-relaxed border-t border-white/5 pt-5">{item.desc}</p>
+                <p className="text-xs text-[#8C8C87] leading-relaxed border-t border-white/8 pt-5">{c.desc}</p>
               </div>
             ))}
           </div>
 
           {/* Penalty callout */}
-          <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-8 flex flex-col md:flex-row items-start md:items-center gap-6">
-            <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center flex-shrink-0">
-              <ShieldAlert className="w-6 h-6 text-amber-400" />
+          <div className="border border-[#eca8d6]/20 bg-[#eca8d6]/5 rounded-2xl p-8 flex flex-col md:flex-row items-start md:items-center gap-6">
+            <div className="w-12 h-12 bg-[#eca8d6]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <ShieldAlert className="w-6 h-6 text-[#eca8d6]" />
             </div>
             <div className="flex-1">
-              <h3 className="font-bold text-lg mb-1">Non-compliance penalty: up to ₹250 crore</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">
-                The DPDP Act empowers the Data Protection Board of India to levy significant fines
-                for failure to obtain or demonstrate valid consent. ConsentChain turns compliance
-                from a liability into a cryptographically provable asset.
+              <h3 className="font-display text-2xl mb-1">Non-compliance: up to ₹250 crore penalty</h3>
+              <p className="text-[#8C8C87] text-sm leading-relaxed">
+                The Data Protection Board of India can levy significant fines for failure to obtain or demonstrate
+                valid consent. ConsentChain turns compliance from a liability into a cryptographically
+                provable asset.
               </p>
             </div>
-            <Link
-              to="/app"
-              className="flex-shrink-0 flex items-center gap-2 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-400 font-bold text-sm px-5 py-3 rounded-xl transition-all"
-            >
-              Start logging
-              <ArrowRight className="w-4 h-4" />
+            <Link to="/app" className="btn-primary-sm flex-shrink-0">
+              Start logging <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          WHY ALGORAND
-      ══════════════════════════════════════════ */}
-      <section id="why-algorand" className="border-b border-white/5 py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">Infrastructure</p>
-          <h2 className="text-4xl md:text-5xl font-black mb-4">Why Algorand?</h2>
-          <p className="text-gray-400 text-base max-w-xl mb-16">
-            For legal compliance, the blockchain properties that matter most are
-            finality, cost, and verifiability — Algorand leads on all three.
-          </p>
+      {/* ══════ WHY ALGORAND ══════ */}
+      <section id="algorand" className="bg-[#0C0C18] border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <p className="section-label mb-4">Infrastructure</p>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16">
+            <h2 className="font-display text-5xl lg:text-7xl leading-[0.95] tracking-tight">
+              Why<br />
+              <span className="display-italic text-accent">Algorand?</span>
+            </h2>
+            <p className="text-[#8C8C87] text-base leading-relaxed max-w-xs lg:text-right">
+              For legal compliance, blockchain properties that matter most
+              are finality, cost, and verifiability.
+            </p>
+          </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          {/* 4 stat cards */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             {[
-              {
-                icon: <Zap className="w-5 h-5 text-yellow-400" />,
-                bg: 'bg-yellow-500/10 border-yellow-500/20',
-                title: '~4 Second Finality',
-                desc: 'Transactions are irreversibly final in under 4 seconds with no risk of chain reorganisation — critical for legal timestamping.',
-              },
-              {
-                icon: <Coins className="w-5 h-5 text-green-400" />,
-                bg: 'bg-green-500/10 border-green-500/20',
-                title: '< ₹0.10 Per Record',
-                desc: 'Algorand fees are 0.001 ALGO (≈ ₹0.08). Recording thousands of consent events costs less than a single SMS.',
-              },
-              {
-                icon: <Globe className="w-5 h-5 text-blue-400" />,
-                bg: 'bg-blue-500/10 border-blue-500/20',
-                title: 'Publicly Verifiable',
-                desc: 'Every transaction is publicly readable on Algorand\'s block explorer. Auditors verify records without relying on ConsentChain.',
-              },
-              {
-                icon: <Lock className="w-5 h-5 text-purple-400" />,
-                bg: 'bg-purple-500/10 border-purple-500/20',
-                title: 'Carbon-Neutral PoS',
-                desc: 'Pure Proof-of-Stake — no mining, no energy waste. Algorand is one of the few carbon-neutral Layer 1 blockchains.',
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className={cn(
-                  'border rounded-2xl p-6 hover:scale-[1.02] transition-all cursor-default',
-                  item.bg,
-                )}
-              >
-                <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center mb-4', item.bg)}>
-                  {item.icon}
+              { icon: <Zap className="w-5 h-5" />, val: '~4 sec', label: 'Transaction Finality', desc: 'Irreversible. No chain reorganisation ever possible.' },
+              { icon: <Coins className="w-5 h-5" />, val: '₹0.08', label: 'Cost Per Record', desc: '0.001 ALGO per transaction. Thousands of records for pennies.' },
+              { icon: <Globe className="w-5 h-5" />, val: '100%', label: 'Public Verifiability', desc: 'Any auditor can verify directly on Algorand block explorer.' },
+              { icon: <Lock className="w-5 h-5" />, val: 'Net 0', label: 'Carbon Neutral', desc: 'Pure proof-of-stake. No mining, no energy waste.' },
+            ].map((s) => (
+              <div key={s.label} className="card-ink bg-[#09090F] rounded-2xl p-8 hover-lift group">
+                <div className="w-10 h-10 bg-[#eca8d6]/8 border border-[#eca8d6]/20 rounded-xl flex items-center justify-center text-[#eca8d6] mb-6 group-hover:bg-[#eca8d6]/15 transition-all">
+                  {s.icon}
                 </div>
-                <h3 className="font-bold mb-2">{item.title}</h3>
-                <p className="text-sm text-gray-400 leading-relaxed">{item.desc}</p>
+                <p className="font-display text-4xl tracking-tight mb-1">{s.val}</p>
+                <p className="font-semibold text-sm mb-2">{s.label}</p>
+                <p className="text-xs text-[#8C8C87] leading-relaxed">{s.desc}</p>
               </div>
             ))}
           </div>
 
           {/* Comparison table */}
-          <div className="bg-white/3 border border-white/10 rounded-2xl overflow-hidden">
-            <div className="grid grid-cols-4 text-xs font-bold uppercase tracking-widest text-gray-500 px-8 py-4 border-b border-white/10 bg-white/3">
-              <span>Chain</span>
-              <span className="text-center">Finality</span>
-              <span className="text-center">Fee / Tx</span>
-              <span className="text-center">Reorganisation</span>
+          <div className="card-ink bg-[#09090F] rounded-2xl overflow-hidden">
+            <div className="grid grid-cols-4 px-8 py-4 border-b border-white/10">
+              {['Chain', 'Finality', 'Fee / tx', 'Reorg Risk'].map((h) => (
+                <p key={h} className="font-mono-cc text-xs text-[#8C8C87] uppercase tracking-widest">{h}</p>
+              ))}
             </div>
             {[
-              { chain: 'Algorand', finality: '~4 sec', fee: '0.001 ALGO', reorg: 'Impossible', highlight: true },
-              { chain: 'Ethereum', finality: '~12 min', fee: '$1–$50', reorg: 'Possible', highlight: false },
-              { chain: 'Solana', finality: '~30 sec', fee: '~$0.001', reorg: 'Possible', highlight: false },
-              { chain: 'Polygon', finality: '~2 min', fee: '~$0.01', reorg: 'Possible', highlight: false },
+              { chain: 'Algorand', finality: '~4 sec', fee: '0.001 ALGO', reorg: 'None', highlight: true },
+              { chain: 'Ethereum', finality: '~12 min', fee: '$1 – $50', reorg: 'Possible', highlight: false },
+              { chain: 'Solana',   finality: '~30 sec', fee: '~$0.001',  reorg: 'Possible', highlight: false },
+              { chain: 'Polygon',  finality: '~2 min',  fee: '~$0.01',   reorg: 'Possible', highlight: false },
             ].map((row) => (
               <div
                 key={row.chain}
-                className={cn(
-                  'grid grid-cols-4 px-8 py-4 border-b border-white/5 text-sm transition-colors',
-                  row.highlight
-                    ? 'bg-blue-500/10 text-white font-semibold'
-                    : 'text-gray-400 hover:bg-white/3',
-                )}
+                className={`grid grid-cols-4 px-8 py-5 border-b border-white/8 last:border-b-0 transition-colors ${
+                  row.highlight ? 'bg-[#eca8d6]/6' : 'hover:bg-white/2'
+                }`}
               >
-                <span className="flex items-center gap-2">
-                  {row.highlight && <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />}
+                <span className={`text-sm flex items-center gap-2 ${row.highlight ? 'font-semibold' : 'text-[#8C8C87]'}`}>
+                  {row.highlight && <span className="w-1.5 h-1.5 rounded-full bg-[#eca8d6]" />}
                   {row.chain}
                 </span>
-                <span className="text-center">{row.finality}</span>
-                <span className="text-center">{row.fee}</span>
-                <span className={cn('text-center', row.reorg === 'Impossible' ? 'text-green-400 font-bold' : '')}>
+                <span className={`text-sm ${row.highlight ? '' : 'text-[#8C8C87]'}`}>{row.finality}</span>
+                <span className={`text-sm ${row.highlight ? '' : 'text-[#8C8C87]'}`}>{row.fee}</span>
+                <span className={`text-sm font-mono-cc ${row.reorg === 'None' ? 'text-[#4ade80] font-semibold' : 'text-[#8C8C87]'}`}>
                   {row.reorg}
                 </span>
               </div>
@@ -456,113 +553,143 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          FEATURES GRID
-      ══════════════════════════════════════════ */}
-      <section className="border-b border-white/5 py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">Features</p>
-          <h2 className="text-4xl md:text-5xl font-black mb-16">Everything you need for<br />compliant consent management.</h2>
+      {/* ══════ FEATURES BENTO ══════ */}
+      <section className="border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <p className="section-label mb-4">Features</p>
+          <h2 className="font-display text-5xl lg:text-7xl leading-[0.95] tracking-tight mb-16">
+            Everything you need for<br />
+            <span className="display-italic text-accent">compliant consent.</span>
+          </h2>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Bento grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
               {
-                icon: <ShieldCheck className="w-5 h-5 text-blue-400" />,
+                icon: <ShieldCheck className="w-6 h-6" />,
                 title: 'Immutable Audit Trail',
-                desc: 'Every consent event is permanently recorded on-chain. No deletion, no modification — ever.',
+                desc: 'Every consent event is permanently recorded on-chain. No deletion, no modification — ever. Cryptographic proof by default.',
+                large: false,
               },
               {
-                icon: <Clock className="w-5 h-5 text-blue-400" />,
-                title: 'Cryptographic Timestamps',
-                desc: 'Algorand consensus provides tamper-proof timestamps tied to block production — legally stronger than a server clock.',
+                icon: <Scale className="w-6 h-6" />,
+                title: 'DPDP Act Aligned',
+                desc: 'Architecture maps directly to §6 (validity), §8(7) (demonstrability), and §13 (withdrawal) of the Digital Personal Data Protection Act 2023.',
+                large: false,
               },
               {
-                icon: <RotateCcw className="w-5 h-5 text-blue-400" />,
-                title: 'One-Click Revocation',
-                desc: 'Data principals can withdraw consent in seconds. The revocation is recorded on-chain with a reference to the original consent.',
-              },
-              {
-                icon: <Eye className="w-5 h-5 text-blue-400" />,
+                icon: <Eye className="w-6 h-6" />,
                 title: 'Public Verifiability',
-                desc: 'Any auditor can verify a consent record by checking the transaction ID on Algorand\'s public block explorer — no API keys needed.',
+                desc: 'Any auditor verifies a consent record by checking the transaction ID on the public Algorand block explorer — no API keys, no vendor dependency.',
+                large: false,
               },
               {
-                icon: <FileText className="w-5 h-5 text-blue-400" />,
+                icon: <RotateCcw className="w-6 h-6" />,
+                title: 'One-Click Revocation',
+                desc: 'Data principals withdraw consent in seconds. Revocation is recorded on-chain, referencing the original consent, with a modal confirmation to prevent accidents.',
+                large: false,
+              },
+              {
+                icon: <FileText className="w-6 h-6" />,
                 title: 'Structured Note Format',
-                desc: 'Consent notes follow a parseable format: ACTION | Name | Org | Purpose | Timestamp — suitable for automated compliance reporting.',
+                desc: 'Consent notes follow a parseable schema: ACTION | Name | Org | Purpose | Timestamp — suitable for automated compliance reporting and audit pipelines.',
+                large: false,
               },
               {
-                icon: <Globe className="w-5 h-5 text-blue-400" />,
+                icon: <Globe className="w-6 h-6" />,
                 title: 'Persistent History',
-                desc: 'Full consent history is persisted in localStorage so records survive page refresh. Each entry links directly to the block explorer.',
+                desc: 'Full consent history persists in localStorage across page refreshes. Each entry links directly to the block explorer and shows ISO-formatted timestamps.',
+                large: false,
               },
             ].map((f) => (
               <div
                 key={f.title}
-                className="bg-white/3 border border-white/10 rounded-2xl p-7 hover:border-blue-500/30 hover:bg-white/5 transition-all group"
+                className="card-ink bg-[#0C0C18] rounded-2xl p-8 hover-lift group flex flex-col"
               >
-                <div className="w-10 h-10 bg-blue-600/10 border border-blue-500/20 rounded-xl flex items-center justify-center mb-5 group-hover:bg-blue-600/20 transition-all">
+                <div className="w-12 h-12 bg-[#F0F0EB]/5 border border-white/10 rounded-xl flex items-center justify-center text-[#eca8d6] mb-6 group-hover:bg-[#eca8d6]/10 transition-all">
                   {f.icon}
                 </div>
-                <h3 className="font-bold mb-2">{f.title}</h3>
-                <p className="text-sm text-gray-400 leading-relaxed">{f.desc}</p>
+                <h3 className="font-display text-2xl mb-3">{f.title}</h3>
+                <p className="text-sm text-[#8C8C87] leading-relaxed flex-1">{f.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          CTA BAND
-      ══════════════════════════════════════════ */}
-      <section className="border-b border-white/5 py-24 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-transparent to-purple-600/10 pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 text-center relative">
-          <h2 className="text-4xl md:text-5xl font-black mb-4">
-            Ready to make consent
-            <span className="text-blue-400"> provable?</span>
-          </h2>
-          <p className="text-gray-400 text-base mb-10 max-w-lg mx-auto">
-            Launch the app and log your first consent record to the Algorand blockchain
-            in under 30 seconds — completely free on Testnet.
-          </p>
-          <div className="flex flex-wrap gap-4 justify-center">
-            <Link
-              to="/app"
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 py-4 rounded-xl transition-all shadow-lg shadow-blue-600/30 text-sm"
-            >
-              Launch ConsentChain
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <a
-              href="https://testnet.explorer.perawallet.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold px-8 py-4 rounded-xl transition-all text-sm"
-            >
-              Browse Testnet Explorer
-              <ExternalLink className="w-4 h-4 text-gray-400" />
-            </a>
+      {/* ══════ CTA (INVERTED) ══════ */}
+      <section className="section-inverted border-b border-[#09090F]/10 py-28 lg:py-36 relative overflow-hidden">
+        {/* Decorative large text watermark */}
+        <div className="absolute right-0 top-1/2 -translate-y-1/2 font-display text-[200px] leading-none text-[#09090F]/5 pointer-events-none select-none whitespace-nowrap">
+          CONSENT
+        </div>
+
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12 relative z-10">
+          <div className="grid lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-7">
+              <p className="font-mono-cc text-xs uppercase tracking-widest text-[#5A5A55] mb-5">Ready?</p>
+              <h2 className="font-display text-5xl lg:text-[80px] leading-[0.92] tracking-tight mb-6 text-[#09090F]">
+                Make consent<br />
+                <span className="display-italic">provable today.</span>
+              </h2>
+              <p className="text-[#5A5A55] text-base leading-relaxed max-w-md mb-10">
+                Launch the app and log your first consent record to the Algorand blockchain
+                in under 30 seconds — completely free on Testnet.
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <Link
+                  to="/app"
+                  className="inline-flex items-center gap-2 bg-[#09090F] text-[#F0F0EB] font-semibold text-sm px-7 h-[52px] rounded-full hover:bg-[#09090F]/85 transition-all hover:-translate-y-0.5"
+                >
+                  Launch ConsentChain
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <a
+                  href="https://testnet.explorer.perawallet.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 border border-[#09090F]/20 text-[#09090F] font-semibold text-sm px-7 h-[52px] rounded-full hover:border-[#09090F]/50 hover:bg-[#09090F]/5 transition-all hover:-translate-y-0.5"
+                >
+                  Browse Explorer
+                  <ArrowUpRight className="w-4 h-4 opacity-50" />
+                </a>
+              </div>
+            </div>
+
+            {/* Right — mini stat cards */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              {[
+                { val: '₹250 Cr', label: 'Max DPDP penalty avoided' },
+                { val: '<₹0.10', label: 'Per consent logged' },
+                { val: '4 sec', label: 'To blockchain finality' },
+                { val: '∞', label: 'Records — no cap' },
+              ].map((s) => (
+                <div key={s.label} className="card-dark rounded-2xl p-6">
+                  <p className="font-display text-3xl text-[#F0F0EB] mb-1">{s.val}</p>
+                  <p className="text-xs text-[#8C8C87] leading-snug">{s.label}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          FAQ
-      ══════════════════════════════════════════ */}
-      <section id="faq" className="border-b border-white/5 py-24">
-        <div className="max-w-7xl mx-auto px-6">
+      {/* ══════ FAQ ══════ */}
+      <section id="faq" className="bg-[#0C0C18] border-b border-white/10 py-28 lg:py-36">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
           <div className="grid lg:grid-cols-12 gap-16">
-            <div className="lg:col-span-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">FAQ</p>
-              <h2 className="text-4xl font-black mb-4">Getting started on ConsentChain.</h2>
-              <p className="text-gray-400 text-sm leading-relaxed">
-                Everything you need to know about how ConsentChain works,
-                DPDP Act requirements, and why Algorand is the right chain for compliance.
+            <div className="lg:col-span-4 lg:sticky lg:top-28">
+              <p className="section-label mb-4">FAQ</p>
+              <h2 className="font-display text-4xl lg:text-5xl leading-[1.0] tracking-tight mb-5">
+                Getting started<br />on ConsentChain.
+              </h2>
+              <p className="text-[#8C8C87] text-sm leading-relaxed">
+                Everything you need to know about DPDP compliance, how the blockchain
+                integration works, and why Algorand is the right choice.
               </p>
             </div>
             <div className="lg:col-span-8">
-              {FAQ_ITEMS.map((item) => (
+              {FAQS.map((item) => (
                 <FAQItem key={item.q} q={item.q} a={item.a} />
               ))}
             </div>
@@ -570,65 +697,63 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ══════════════════════════════════════════
-          FOOTER
-      ══════════════════════════════════════════ */}
-      <footer className="py-16">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-12">
-            <div className="col-span-2 md:col-span-1">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4 text-white" />
+      {/* ══════ FOOTER ══════ */}
+      <footer className="py-20">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
+            {/* Brand */}
+            <div className="col-span-2 md:col-span-4 lg:col-span-2">
+              <div className="flex items-center gap-2.5 mb-5">
+                <div className="w-7 h-7 bg-[#F0F0EB] rounded-lg flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4 text-[#09090F]" />
                 </div>
-                <span className="font-bold">ConsentChain</span>
+                <span className="font-display text-base">ConsentChain</span>
               </div>
-              <p className="text-xs text-gray-500 leading-relaxed max-w-[200px]">
+              <p className="text-sm text-[#8C8C87] leading-relaxed max-w-[220px] mb-6">
                 DPDP Act 2023 compliant consent logging on the Algorand blockchain.
               </p>
-              {/* Algorand badge */}
-              <div className="flex items-center gap-1.5 mt-5">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="text-gray-500">
+              <div className="flex items-center gap-2">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" className="text-[#8C8C87]">
                   <path d="M19.5 21H17.1L15.3 14.9L13.2 21H10.8L13.8 12L11.7 5.5L5 21H2.5L10.5 3H13L15 9.5L17 3H19.5L17.4 9.5L21.5 21H19.5Z" />
                 </svg>
-                <span className="text-xs text-gray-500 font-semibold">Powered by Algorand</span>
+                <span className="font-mono-cc text-xs text-[#8C8C87]">Powered by Algorand</span>
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-5">App</p>
-              <ul className="space-y-3 text-sm text-gray-400">
-                <li><Link to="/app" className="hover:text-white transition-colors">Launch App</Link></li>
-                <li><a href="https://testnet.explorer.perawallet.app" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Pera Explorer</a></li>
-                <li><a href="https://bank.testnet.algorand.network" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Testnet Faucet</a></li>
+              <p className="font-mono-cc text-xs uppercase tracking-widest text-[#8C8C87] mb-5">App</p>
+              <ul className="space-y-3 text-sm text-[#8C8C87]">
+                <li><Link to="/app" className="hover:text-[#F0F0EB] transition-colors">Launch App</Link></li>
+                <li><a href="https://testnet.explorer.perawallet.app" target="_blank" rel="noopener noreferrer" className="hover:text-[#F0F0EB] transition-colors">Pera Explorer</a></li>
+                <li><a href="https://bank.testnet.algorand.network" target="_blank" rel="noopener noreferrer" className="hover:text-[#F0F0EB] transition-colors">Testnet Faucet</a></li>
               </ul>
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-5">Compliance</p>
-              <ul className="space-y-3 text-sm text-gray-400">
-                <li><a href="#compliance" className="hover:text-white transition-colors">DPDP Act §6</a></li>
-                <li><a href="#compliance" className="hover:text-white transition-colors">DPDP Act §8(7)</a></li>
-                <li><a href="#compliance" className="hover:text-white transition-colors">DPDP Act §13</a></li>
+              <p className="font-mono-cc text-xs uppercase tracking-widest text-[#8C8C87] mb-5">Compliance</p>
+              <ul className="space-y-3 text-sm text-[#8C8C87]">
+                <li><a href="#compliance" className="hover:text-[#F0F0EB] transition-colors">DPDP Act §6</a></li>
+                <li><a href="#compliance" className="hover:text-[#F0F0EB] transition-colors">DPDP Act §8(7)</a></li>
+                <li><a href="#compliance" className="hover:text-[#F0F0EB] transition-colors">DPDP Act §13</a></li>
               </ul>
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-gray-500 mb-5">Resources</p>
-              <ul className="space-y-3 text-sm text-gray-400">
-                <li><a href="https://algorand.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Algorand</a></li>
-                <li><a href="https://dorahacks.io" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">DoraHacks</a></li>
-                <li><a href="#faq" className="hover:text-white transition-colors">FAQ</a></li>
+              <p className="font-mono-cc text-xs uppercase tracking-widest text-[#8C8C87] mb-5">Resources</p>
+              <ul className="space-y-3 text-sm text-[#8C8C87]">
+                <li><a href="https://algorand.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#F0F0EB] transition-colors">Algorand</a></li>
+                <li><a href="https://dorahacks.io" target="_blank" rel="noopener noreferrer" className="hover:text-[#F0F0EB] transition-colors">DoraHacks</a></li>
+                <li><a href="#faq" className="hover:text-[#F0F0EB] transition-colors">FAQ</a></li>
               </ul>
             </div>
           </div>
 
-          <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-gray-600">
-              © 2025 ConsentChain. Built for AlgoBharat Hack Series 3.0.
+          <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p className="font-mono-cc text-xs text-[#8C8C87]">
+              © 2025 ConsentChain — Built for AlgoBharat Hack Series 3.0
             </p>
-            <p className="text-xs text-gray-600">
-              ⚠ Testnet only — no real ALGO is used. Not legal advice.
+            <p className="font-mono-cc text-xs text-[#8C8C87]">
+              ⚠ Testnet only · Not legal advice
             </p>
           </div>
         </div>
