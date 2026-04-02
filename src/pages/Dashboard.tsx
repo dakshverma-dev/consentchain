@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Shield,
   User,
@@ -17,6 +18,7 @@ import {
   Check,
   Loader2,
   X,
+  ChevronLeft,
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -211,13 +213,23 @@ export default function Dashboard() {
       {/* ── Navbar ── */}
       <header className="border-b border-white/10 bg-black/20 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-6 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20">
-              <ShieldCheck className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">ConsentChain</h1>
-              <p className="text-[10px] uppercase tracking-widest text-blue-400 font-semibold">DPDP Act Compliant</p>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              className="hidden md:flex items-center gap-1 text-xs text-gray-500 hover:text-gray-300 transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Home
+            </Link>
+            <div className="hidden md:block h-5 w-px bg-white/10" />
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20">
+                <ShieldCheck className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight">ConsentChain</h1>
+                <p className="text-[10px] uppercase tracking-widest text-blue-400 font-semibold">DPDP Act Compliant</p>
+              </div>
             </div>
           </div>
 
